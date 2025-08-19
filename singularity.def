@@ -1,0 +1,59 @@
+Bootstrap: docker
+From: pytorch/pytorch:2.4.1-cuda12.1-cudnn9-devel
+Stage: build
+
+%files
+    requirements.txt requirements.txt
+    requirements_pure.txt requirements_pure.txt
+
+%environment
+    export PYTHONDONTWRITEBYTECODE=1
+    export PYTHONUNBUFFERED=1
+    export LD_LIBRARY_PATH=/usr/lib64:$LD_LIBRARY_PATH
+    export NVIDIA_VISIBLE_DEVICES=all
+    export NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
+    export PYOPENGL_PLATFORM=egl
+
+%post
+    # update first 
+    apt update
+
+    # Build tools
+    apt install -y cmake ninja-build git
+    # GCC / G++
+    apt install -y gcc-12 g++-12
+
+    # Add cuDNN headers
+    apt install -y libcudnn9-dev-cuda-12
+
+    # OpenCV dependencies
+    apt install -y libglib2.0-dev libgtk2.0-dev libsm6 libxext6 libxrender-dev
+    
+    # Install the dependencies.
+    pip install -r requirements.txt
+
+    # install nvdiffrast prerequirement
+    # environment defined match nvdiffrast 
+    # @see https://raw.githubusercontent.com/NVlabs/nvdiffrast/refs/heads/main/docker/Dockerfile
+
+    apt install -y pkg-config libglvnd0 libgl1 libglx0 libegl1 libgles2 libglvnd-dev libgl1-mesa-dev libegl1-mesa-dev libgles2-mesa-dev
+
+    # install nvdiffrast 
+    pip install ninja
+    pip install git+https://github.com/NVlabs/nvdiffrast.git
+
+    # install pure requirement library (doesn't need in original cosmos1-diffusion-renderer)
+    # update from ubuntu first
+    apt update
+    # install openexr-related (doesn't require in original singularity)
+    apt install -y libopenexr-dev
+    pip install -r requirements_pure.txt
+
+    NOW=`date`
+    echo "export NOW=\"${NOW}\"" >> $SINGULARITY_ENVIRONMENT
+
+%labels
+    Version v0.0.1
+
+%help
+    Container for cosmos1-diffusion-renderer
